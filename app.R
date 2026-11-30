@@ -467,7 +467,7 @@ ui <- page_sidebar(
       tags$span(class = "data-window-badge", icon("calendar", `aria-hidden` = "true"), textOutput("status_rentang", inline = TRUE)),
       actionButton(
         inputId = "perbarui_hotspots",
-        label = tagList(icon("refresh", `aria-hidden` = "true"), tags$span("Perbarui data")),
+        label = tagList(icon("refresh", `aria-hidden` = "true"), tags$span("Perbarui AQI & hotspot")),
         class = "dashboard-primary-action"
       )
     )
@@ -846,6 +846,19 @@ server <- function(input, output, session) {
     )
   })
 
+  data_harian_snapshot <- reactivePoll(
+    intervalMillis = 5000,
+    session = session,
+    checkFunc = function() {
+      berkas <- c("data/data_harian.rds", "data/kualitas_udara.rds")
+      waktu_modifikasi <- vapply(berkas, function(path) {
+        if (file.exists(path)) as.numeric(file.info(path)$mtime) else 0
+      }, numeric(1))
+      paste(waktu_modifikasi, collapse = "|")
+    },
+    valueFunc = function() ambil_data_harian()
+  )
+
   # 1. Reactive Polling Snapshot Titik Panas Satelit (NASA FIRMS)
   hotspots_snapshot <- reactivePoll(
     intervalMillis = 5000,
@@ -866,6 +879,7 @@ server <- function(input, output, session) {
   )
 
   waktu_permintaan_refresh <- reactiveVal(NULL)
+  waktu_permintaan_refresh_aqi <- reactiveVal(NULL)
 
   observeEvent(input$perbarui_hotspots, {
     waktu_permintaan_refresh(Sys.time())
@@ -897,6 +911,89 @@ server <- function(input, output, session) {
       }
     )
   })
+
+  observeEvent(input$perbarui_hotspots, {
+    req(input$tgl)
+    waktu_permintaan_refresh_aqi(Sys.time())
+    tryCatch(
+      {
+        jalankan_refresh_kualitas_udara_latar(
+          tanggal_mulai = input$tgl[1],
+          tanggal_selesai = input$tgl[2]
+        )
+        showNotification(
+          "Memperbarui AQI dari Open-Meteo untuk seluruh kota pada rentang tanggal terpilih.",
+          id = "aqi-refresh",
+          type = "message",
+          duration = NULL,
+          closeButton = FALSE
+        )
+      },
+      error = function(e) {
+        waktu_permintaan_refresh_aqi(NULL)
+        removeNotification("aqi-refresh")
+        showNotification(
+          paste("Pembaruan AQI gagal dimulai:", conditionMessage(e)),
+          type = "error",
+          duration = NULL
+        )
+      }
+    )
+  })
+
+  status_kualitas_udara <- reactivePoll(
+    intervalMillis = 5000,
+    session = session,
+    checkFunc = function() {
+      berkas <- c(
+        "data/kualitas_udara.rds",
+        "data/kualitas-udara-refresh-status.rds"
+      )
+      waktu_modifikasi <- vapply(berkas, function(path) {
+        if (file.exists(path)) as.numeric(file.info(path)$mtime) else 0
+      }, numeric(1))
+      paste(waktu_modifikasi, collapse = "|")
+    },
+    valueFunc = function() status_pembaruan_kualitas_udara()
+  )
+
+  observeEvent(status_kualitas_udara(), {
+    status <- status_kualitas_udara()
+    waktu_permintaan <- waktu_permintaan_refresh_aqi()
+    waktu_hasil <- if (is.null(status)) NULL else status$waktu_proses
+    if (is.null(status) || is.null(waktu_permintaan) ||
+        is.null(waktu_hasil) || waktu_hasil <= waktu_permintaan) {
+      return()
+    }
+
+    waktu_permintaan_refresh_aqi(NULL)
+    removeNotification("aqi-refresh")
+    if (isTRUE(status$berhasil)) {
+      showNotification(
+        sprintf(
+          "AQI Open-Meteo berhasil diperbarui untuk %s sampai %s.",
+          format(status$tanggal_mulai, "%d-%m-%Y"),
+          format(status$tanggal_selesai, "%d-%m-%Y")
+        ),
+        type = "message"
+      )
+    } else if (identical(status$hasil_proses, "pembaruan sedang berjalan")) {
+      showNotification(
+        "Pembaruan AQI lain sedang berjalan; data akan dimuat setelah proses selesai.",
+        type = "message"
+      )
+    } else {
+      showNotification(
+        paste(
+          "Pembaruan AQI gagal:",
+          status$pesan,
+          "Snapshot sebelumnya tetap digunakan."
+        ),
+        type = "error",
+        duration = NULL
+      )
+    }
+  }, ignoreInit = TRUE)
 
   observeEvent(hotspots_snapshot()$status, {
     status <- hotspots_snapshot()$status
@@ -984,7 +1081,7 @@ server <- function(input, output, session) {
     req(input$kota, input$tgl)
     
     withProgress(message = "Memperbarui data dan visualisasi...", value = 0.5, {
-      df <- ambil_data_harian()
+      df <- data_harian_snapshot()
       
       df_sub <- df |>
         filter(
@@ -1068,7 +1165,7 @@ server <- function(input, output, session) {
   analisis_dinamis <- reactive({
     req(input$tgl, input$periode_api)
     df_sub <- data_terfilter()
-    df_all <- ambil_data_harian() |>
+    df_all <- data_harian_snapshot() |>
       filter(tanggal >= input$tgl[1], tanggal <= input$tgl[2])
     hitung_analisis_dinamis(df_sub, df_all, input$periode_api, input$lag_api)
   })
