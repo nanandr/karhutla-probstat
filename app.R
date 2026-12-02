@@ -756,8 +756,9 @@ ui <- htmltools::tagAppendChild(
 ui <- htmltools::tagList(
   tags$head(
     tags$link(rel = "stylesheet", type = "text/css", href = "styles.css"),
-  tags$link(rel = "icon", type = "image/x-icon", href = "Frame%20798.ico"),
-  tags$script(src = "news-ticker.js", defer = NA)
+    tags$link(rel = "icon", type = "image/x-icon", href = "Frame%20798.ico"),
+    tags$script(src = "news-ticker.js", defer = NA),
+    tags$script(src = "map-responsive.js", defer = NA)
   ),
   ui
 )

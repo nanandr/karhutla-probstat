@@ -556,3 +556,29 @@ body {
   color: #64748B;
   margin: 15px 0;
 }
+
+#peta {
+  width: 100%;
+  min-width: 0;
+  height: clamp(300px, 60vh, 520px) !important;
+}
+
+@media (max-width: 767.98px) {
+  .navset-card-tab > .nav-tabs,
+  .navset-card-tab > ul.nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .navset-card-tab > .nav-tabs .nav-link,
+  .navset-card-tab > ul.nav .nav-link {
+    flex: 0 0 auto;
+  }
+
+  #peta {
+    height: clamp(280px, 55vh, 440px) !important;
+  }
+}
