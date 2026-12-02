@@ -294,7 +294,7 @@ hitung_aqi_pm10 <- function(konsentrasi) {
 #' @param tanggal_mulai Tanggal awal ("YYYY-MM-DD" atau Date)
 #' @param tanggal_selesai Tanggal akhir ("YYYY-MM-DD" atau Date)
 #' @param kota Vektor nama kota yang didukung (default: Palangkaraya, Pontianak, Bandung)
-#' @param file Lokasi penyimpanan file .rds keluaran (default: "data/kualitas_udara.rds")
+#' @param file Lokasi penyimpanan file .rds keluaran; NULL hanya mengembalikan data
 #' @param timezone Zona waktu API (default: "Asia/Jakarta")
 #' @param agregasi_harian Apakah agregasi data per jam menjadi rata-rata harian (default: TRUE)
 #' @param standar Standar breakpoint PM2.5: "us_epa" (default) atau "us_epa_2024"
@@ -407,17 +407,108 @@ unduh_kualitas_udara_open_meteo <- function(
       dplyr::ungroup()
   }
 
-  direktori <- dirname(file)
-  if (!dir.exists(direktori)) {
-    dir.create(direktori, recursive = TRUE)
+  if (!is.null(file)) {
+    direktori <- dirname(file)
+    if (!dir.exists(direktori) && !dir.create(direktori, recursive = TRUE)) {
+      stop("Direktori data kualitas udara tidak dapat dibuat.", call. = FALSE)
+    }
+    saveRDS(hasil, file)
+    message(sprintf("%s baris data kualitas udara tersimpan di %s.", nrow(hasil), file))
   }
-  saveRDS(hasil, file)
-  message(sprintf("%s baris data kualitas udara tersimpan di %s.", nrow(hasil), file))
   invisible(hasil)
 }
 
 #' Alias singkat untuk unduh_kualitas_udara_open_meteo
 unduh_kualitas_udara <- unduh_kualitas_udara_open_meteo
+
+#' Memperbarui rentang data AQI dan mempertahankan data di luar rentang tersebut
+perbarui_kualitas_udara_rentang <- function(
+  tanggal_mulai,
+  tanggal_selesai,
+  file = "data/kualitas_udara.rds"
+) {
+  tanggal_mulai <- as.Date(tanggal_mulai)
+  tanggal_selesai <- as.Date(tanggal_selesai)
+  if (length(tanggal_mulai) != 1L || is.na(tanggal_mulai) ||
+      length(tanggal_selesai) != 1L || is.na(tanggal_selesai) ||
+      tanggal_mulai > tanggal_selesai) {
+    stop("Rentang tanggal pembaruan AQI tidak valid.", call. = FALSE)
+  }
+
+  direktori <- dirname(file)
+  if (!dir.exists(direktori) && !dir.create(direktori, recursive = TRUE)) {
+    stop("Direktori data kualitas udara tidak dapat dibuat.", call. = FALSE)
+  }
+
+  lock_dir <- paste0(file, ".refresh-lock")
+  lock_didapat <- dir.create(lock_dir, showWarnings = FALSE)
+  if (!lock_didapat && dir.exists(lock_dir)) {
+    umur_lock <- as.numeric(difftime(
+      Sys.time(),
+      file.info(lock_dir)$mtime,
+      units = "hours"
+    ))
+    if (!is.na(umur_lock) && umur_lock > 3) {
+      unlink(lock_dir, recursive = TRUE)
+      lock_didapat <- dir.create(lock_dir, showWarnings = FALSE)
+    }
+  }
+  if (!lock_didapat) {
+    return(invisible(list(diperbarui = FALSE, alasan = "pembaruan sedang berjalan")))
+  }
+  on.exit(unlink(lock_dir, recursive = TRUE), add = TRUE)
+
+  hasil_baru <- unduh_kualitas_udara_open_meteo(
+    tanggal_mulai = tanggal_mulai,
+    tanggal_selesai = tanggal_selesai,
+    file = NULL
+  )
+  if (nrow(hasil_baru) == 0L) {
+    stop("Open-Meteo tidak mengembalikan data AQI untuk rentang tersebut.", call. = FALSE)
+  }
+
+  if (file.exists(file)) {
+    data_lama <- readRDS(file)
+    kolom_wajib <- c("kota", "tanggal", "pm25")
+    if (!is.data.frame(data_lama) || !all(kolom_wajib %in% names(data_lama))) {
+      stop("Skema snapshot kualitas udara tidak sesuai.", call. = FALSE)
+    }
+    data_lama <- data_lama[
+      data_lama$tanggal < tanggal_mulai | data_lama$tanggal > tanggal_selesai,
+      ,
+      drop = FALSE
+    ]
+    hasil_baru <- dplyr::bind_rows(data_lama, hasil_baru)
+  }
+
+  hasil_baru <- hasil_baru |>
+    dplyr::group_by(kota) |>
+    dplyr::mutate(
+      batas_ekstrem = quantile(pm25, 0.75, na.rm = TRUE) + 3 * IQR(pm25, na.rm = TRUE),
+      outlier = pm25 > batas_ekstrem
+    ) |>
+    dplyr::ungroup() |>
+    dplyr::arrange(kota, tanggal)
+  saveRDS(hasil_baru, file)
+  invisible(list(diperbarui = TRUE, baris = nrow(hasil_baru)))
+}
+
+#' Membaca status pembaruan data kualitas udara
+status_pembaruan_kualitas_udara <- function(file = "data/kualitas_udara.rds") {
+  file_status <- file.path(dirname(file), "kualitas-udara-refresh-status.rds")
+  if (!file.exists(file_status)) return(NULL)
+  readRDS(file_status)
+}
+
+#' Menyimpan status pembaruan data kualitas udara
+simpan_status_pembaruan_kualitas_udara <- function(
+  status,
+  file = "data/kualitas_udara.rds"
+) {
+  file_status <- file.path(dirname(file), "kualitas-udara-refresh-status.rds")
+  saveRDS(status, file_status)
+  invisible(status)
+}
 
 #' Mengambil rentang tanggal yang tersedia untuk produk FIRMS
 ketersediaan_hotspots_firms <- function() {
@@ -834,6 +925,46 @@ jalankan_refresh_hotspots_latar <- function(
   system2(
     executable,
     args = shQuote(normalizePath(script, winslash = "/", mustWork = TRUE)),
+    wait = FALSE,
+    stdout = FALSE,
+    stderr = FALSE
+  )
+  invisible(TRUE)
+}
+
+#' Menjalankan pembaruan AQI di proses latar agar sesi Shiny tetap responsif
+jalankan_refresh_kualitas_udara_latar <- function(
+  tanggal_mulai,
+  tanggal_selesai,
+  script = "scripts/refresh_air_quality.R"
+) {
+  if (!file.exists(script)) {
+    stop("Worker pembaruan kualitas udara tidak ditemukan.", call. = FALSE)
+  }
+
+  tanggal_mulai <- as.Date(tanggal_mulai)
+  tanggal_selesai <- as.Date(tanggal_selesai)
+  if (length(tanggal_mulai) != 1L || is.na(tanggal_mulai) ||
+      length(tanggal_selesai) != 1L || is.na(tanggal_selesai) ||
+      tanggal_mulai > tanggal_selesai) {
+    stop("Rentang tanggal pembaruan AQI tidak valid.", call. = FALSE)
+  }
+
+  executable <- file.path(
+    R.home("bin"),
+    if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript"
+  )
+  if (!file.exists(executable)) {
+    stop("Executable Rscript tidak ditemukan.", call. = FALSE)
+  }
+
+  system2(
+    executable,
+    args = c(
+      shQuote(normalizePath(script, winslash = "/", mustWork = TRUE)),
+      format(tanggal_mulai, "%Y-%m-%d"),
+      format(tanggal_selesai, "%Y-%m-%d")
+    ),
     wait = FALSE,
     stdout = FALSE,
     stderr = FALSE
