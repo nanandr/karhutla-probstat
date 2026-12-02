@@ -587,6 +587,32 @@ body {
     #F2F6F3;
 }
 
+.hotspot-map-status {
+  gap: 0.4rem 1rem;
+  margin-top: 0.75rem;
+}
+
+.hotspot-map-status > * {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+@media (max-width: 767.98px) {
+  #tab_utama .nav-link {
+    padding: 0.45rem 0.55rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .hotspot-map-status > * {
+    flex-basis: 100%;
+  }
+
+  #peta {
+    height: clamp(220px, 45vh, 400px) !important;
+  }
+}
+
 .navbar,
 .bslib-page-navbar,
 .bslib-page-sidebar .navbar {
@@ -1290,4 +1316,33 @@ body {
   .team-member-card:hover {
     transform: none;
   }
+}
+
+@media (max-height: 600px) {
+  #peta {
+    height: clamp(160px, 42vh, 240px) !important;
+  }
+}
+
+body.bslib-page-sidebar {
+  height: auto !important;
+  min-height: 100vh;
+  overflow-y: auto !important;
+}
+
+body.bslib-page-sidebar > .bslib-sidebar-layout {
+  height: auto !important;
+  min-height: 100vh;
+}
+
+.bslib-sidebar-layout > .main {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+.hotspot-map-card,
+.hotspot-map-card > .card-body {
+  overflow: visible !important;
 }

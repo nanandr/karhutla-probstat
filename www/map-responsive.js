@@ -8,6 +8,9 @@
     const widget = htmlWidgets.find("#peta");
     if (!widget || typeof widget.getMap !== "function") return;
 
+    const element = document.getElementById("peta");
+    if (!element || element.clientWidth === 0 || element.clientHeight === 0) return;
+
     const map = widget.getMap();
     if (map) map.invalidateSize({ pan: false });
   }
@@ -23,11 +26,4 @@
   });
   document.addEventListener("shiny:connected", scheduleMapResize);
   window.addEventListener("resize", scheduleMapResize, { passive: true });
-
-  if ("ResizeObserver" in window) {
-    const mapElement = document.getElementById("peta");
-    if (mapElement) {
-      new ResizeObserver(scheduleMapResize).observe(mapElement);
-    }
-  }
 })();
