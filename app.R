@@ -746,6 +746,76 @@ ui <- page_sidebar(
         card_header("Dokumentasi Sumber Data, Alur Pengolahan, dan Kerangka Inferensi"),
         uiOutput("metodologi")
       )
+    ),
+
+    nav_panel(
+      title = "The People Behind Project",
+      tags$div(
+        class = "team-members-intro",
+        tags$span(class = "team-members-eyebrow", "OUR TEAM"),
+        tags$h2("Orang-Orang di Balik Proyek"),
+        tags$p("Kenali tim yang berkontribusi dalam pengembangan dashboard ini."),
+        tags$div(class = "team-heading-divider", `aria-hidden` = "true")
+      ),
+      layout_columns(
+        class = "team-members-grid",
+        col_widths = c(4, 4, 4),
+        fill = FALSE,
+        tags$article(
+          class = "team-member-card",
+          tags$img(
+            class = "team-member-image",
+            src = "people/foto-hilmi.jpg",
+            alt = "Ilustrasi profil Hilmi Mithwa Ramadhan"
+          ),
+          tags$div(
+            class = "team-member-content",
+            tags$h3("Hilmi Mithwa Ramadhan"),
+            tags$p("Berkontribusi dalam pengembangan dashboard kualitas udara dan karhutla Kalimantan.")
+          ),
+          tags$div(
+            class = "team-member-meta",
+            icon("leaf", `aria-hidden` = "true"),
+            tags$span("Tim Proyek")
+          )
+        ),
+        tags$article(
+          class = "team-member-card",
+          tags$img(
+            class = "team-member-image",
+            src = "people/foto-nanda.webp",
+            alt = "Ilustrasi profil Nandana Rafi Ardika"
+          ),
+          tags$div(
+            class = "team-member-content",
+            tags$h3("Nandana Rafi Ardika"),
+            tags$p("Berkontribusi dalam pengembangan dashboard kualitas udara dan karhutla Kalimantan.")
+          ),
+          tags$div(
+            class = "team-member-meta",
+            icon("leaf", `aria-hidden` = "true"),
+            tags$span("Tim Proyek")
+          )
+        ),
+        tags$article(
+          class = "team-member-card",
+          tags$img(
+            class = "team-member-image",
+            src = "people/foto-rici.png",
+            alt = "Ilustrasi profil Ikhsanul Richi Fauzi"
+          ),
+          tags$div(
+            class = "team-member-content",
+            tags$h3("Ikhsanul Richi Fauzi"),
+            tags$p("Berkontribusi dalam pengembangan dashboard kualitas udara dan karhutla Kalimantan.")
+          ),
+          tags$div(
+            class = "team-member-meta",
+            icon("leaf", `aria-hidden` = "true"),
+            tags$span("Tim Proyek")
+          )
+        )
+      )
     )
   ),
   
