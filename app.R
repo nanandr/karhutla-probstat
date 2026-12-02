@@ -348,6 +348,7 @@ ui <- page_sidebar(
     tags$span(class = "badge bg-primary-subtle text-primary border border-primary-subtle small ms-2", "Server Lokal")
   ),
   theme = tema_dashboard,
+  fillable = FALSE,
   
   # Area A: Sidebar Filter Global
   sidebar = sidebar(
@@ -518,6 +519,8 @@ ui <- page_sidebar(
     nav_panel(
       title = "3. Peta Titik Panas",
       card(
+        class = "hotspot-map-card",
+        fill = FALSE,
         card_header(
           tags$div(
             class = "d-flex justify-content-between align-items-center flex-wrap gap-3",
@@ -532,12 +535,12 @@ ui <- page_sidebar(
             )
           )
         ),
+        leafletOutput("peta", height = "520px"),
         tags$div(
-          class = "d-flex justify-content-between align-items-center flex-wrap small text-muted mb-2",
+          class = "hotspot-map-status d-flex justify-content-between align-items-start flex-wrap small text-muted",
           textOutput("status_hotspot"),
           textOutput("n_titik")
         ),
-        leafletOutput("peta", height = "520px"),
         tags$div(
           class = "mt-3",
           kartu_interpretasi(
