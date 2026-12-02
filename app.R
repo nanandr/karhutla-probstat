@@ -804,7 +804,7 @@ ui <- page_sidebar(
           class = "team-member-card",
           tags$img(
             class = "team-member-image",
-            src = "people/foto-rici.png",
+            src = "people/foto-ricimuncak.jpg",
             alt = "Ilustrasi profil Ikhsanul Richi Fauzi"
           ),
           tags$div(
