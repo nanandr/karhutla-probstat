@@ -556,3 +556,42 @@ body {
   color: #64748B;
   margin: 15px 0;
 }
+
+
+/* Tombol Muat/Unduh Data di Sidebar */
+.btn-primary.w-100:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(31, 58, 95, 0.3);
+}
+
+.btn-primary.w-100:active {
+  transform: translateY(0);
+}
+
+/* Log Aktivitas - Scrollbar */
+#log_aktivitas_container::-webkit-scrollbar {
+  width: 5px;
+}
+
+#log_aktivitas_container::-webkit-scrollbar-track {
+  background: #0F172A;
+  border-radius: 4px;
+}
+
+#log_aktivitas_container::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 4px;
+}
+
+#log_aktivitas_container::-webkit-scrollbar-thumb:hover {
+  background: #64748B;
+}
+
+/* Timeline Periode Karhutla */
+.timeline-bar-normal {
+  background-color: #BFDBFE;
+}
+
+.timeline-bar-karhutla {
+  background: linear-gradient(135deg, #F97316, #EA580C);
+}
