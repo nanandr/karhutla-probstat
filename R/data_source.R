@@ -29,15 +29,19 @@ ambil_data_harian <- function() {
   } else if (file.exists("data/kualitas_udara.rds")) {
     readRDS("data/kualitas_udara.rds")
   } else {
-    readRDS("data/data_harian.rds")
+    data.frame(
+      kota = character(),
+      tanggal = as.Date(character()),
+      pm25 = numeric()
+    )
   }
 
   # Pastikan kolom cuaca & kebakaran terisi nilai default jika belum digabungkan
-  if (!"titik_panas" %in% names(df)) df$titik_panas <- 0L
-  if (!"frp_total" %in% names(df)) df$frp_total <- 0.0
-  if (!"hujan_mm" %in% names(df)) df$hujan_mm <- 0.0
-  if (!"suhu_c" %in% names(df)) df$suhu_c <- 28.0
-  if (!"angin_maks" %in% names(df)) df$angin_maks <- 10.0
+  if (!"titik_panas" %in% names(df)) df$titik_panas <- rep(0L, nrow(df))
+  if (!"frp_total" %in% names(df)) df$frp_total <- rep(0.0, nrow(df))
+  if (!"hujan_mm" %in% names(df)) df$hujan_mm <- rep(0.0, nrow(df))
+  if (!"suhu_c" %in% names(df)) df$suhu_c <- rep(28.0, nrow(df))
+  if (!"angin_maks" %in% names(df)) df$angin_maks <- rep(10.0, nrow(df))
 
   df
 }
@@ -46,8 +50,17 @@ ambil_data_harian <- function() {
 ambil_hotspots <- function() {
   if (exists("HOTSPOTS_CONTOH") && isTRUE(HOTSPOTS_CONTOH)) {
     DUMMY_HOTSPOTS
-  } else {
+  } else if (file.exists("data/hotspots.rds")) {
     readRDS("data/hotspots.rds")
+  } else {
+    data.frame(
+      tanggal = as.Date(character()),
+      latitude = numeric(),
+      longitude = numeric(),
+      confidence = character(),
+      frp = numeric(),
+      produk = character()
+    )
   }
 }
 

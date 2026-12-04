@@ -218,7 +218,7 @@ footer_atribusi <- function() {
       ),
       tags$p(
         class = "mb-0 small text-secondary",
-        HTML("<strong>Lingkup Sensor:</strong> Radius 100 km dari sensor")
+        HTML("<strong>Lingkup Sensor:</strong> Radius 25 km untuk Bandung dan 100 km untuk Palangkaraya/Pontianak")
       ),
     )
   )
@@ -230,7 +230,11 @@ get_koordinat_kota <- function(kota) {
     "Palangkaraya"  = list(lat = -2.2083, lon = 113.9167, zoom = 9),
     "Palangka Raya" = list(lat = -2.2083, lon = 113.9167, zoom = 9),
     "Pontianak"     = list(lat = -0.0319, lon = 109.3250, zoom = 9),
-    "Bandung"       = list(lat = -6.9222, lon = 107.6069, zoom = 9)
+    "Bandung"       = list(lat = -6.9222, lon = 107.6069, zoom = 11)
   )
   if (kota %in% names(coords)) coords[[kota]] else coords[["Palangkaraya"]]
+}
+
+get_radius_hotspot_km <- function(kota) {
+  if (identical(kota, "Bandung")) 25 else 100
 }
