@@ -213,9 +213,13 @@ footer_atribusi <- function() {
         HTML("<strong>Sumber Data:</strong> Kualitas udara dari Open-Meteo Air Quality API. Titik panas dari NASA FIRMS (sensor MODIS/VIIRS). Cuaca harian dari Open-Meteo.")
       ),
       tags$p(
-        class = "mb-0 small text-secondary",
+        class = "mb-1 small text-secondary",
         HTML("<strong>Pernyataan Etika Analisis:</strong> Seluruh hasil analisis menyajikan <em>asosiasi statistik</em>, bukan kesimpulan sebab-akibat langsung. Titik panas mencerminkan <em>piksel satelit yang terdeteksi anomali panas</em>, bukan jumlah kebakaran dan bukan luas area terbakar riil.")
-      )
+      ),
+      tags$p(
+        class = "mb-0 small text-secondary",
+        HTML("<strong>Lingkup Sensor:</strong> Radius 100 km dari sensor")
+      ),
     )
   )
 }

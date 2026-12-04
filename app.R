@@ -340,7 +340,7 @@ ticker_berita_ui <- tags$div(
   tags$div(
     class = "ticker-label",
     icon("fire", `aria-hidden` = "true"),
-    tags$span("KARHUTLA TERKINI")
+    tags$span("BERITA TERKINI")
   ),
   tags$div(
     class = "ticker-viewport",
@@ -360,15 +360,6 @@ ticker_berita_ui <- tags$div(
         `aria-hidden` = "true"
       )
     )
-  ),
-  tags$div(
-    class = "ticker-firms",
-    icon("satellite", `aria-hidden` = "true"),
-    tags$strong("NASA FIRMS"),
-    " · ",
-    tags$span(id = "ticker-clock", class = "ticker-clock", "Memuat jam..."),
-    " · ",
-    uiOutput("ticker_hotspot", inline = TRUE)
   )
 )
 
@@ -379,7 +370,7 @@ ui <- page_sidebar(
     tags$span(class = "brand-mark", icon("leaf", `aria-hidden` = "true")),
     tags$div(
       tags$span(class = "app-title", "Dashboard Lingkungan"),
-      tags$span(class = "app-subtitle d-block", "Kualitas Udara & Karhutla Kalimantan")
+      tags$span(class = "app-subtitle d-block", "Kualitas Udara & Karhutla")
     ),
     tags$span(class = "badge server-badge ms-2", "Server Lokal")
   ),
@@ -389,6 +380,8 @@ ui <- page_sidebar(
   # Area A: Sidebar Filter Global
   sidebar = sidebar(
     width = 320,
+    gap = "8px",
+    padding = "4px",
     open = list(desktop = "open", mobile = "closed"),
     class = "filters-sidebar",
     title = tags$div(
@@ -414,6 +407,12 @@ ui <- page_sidebar(
       format = "yyyy-mm-dd",
       language = "id",
       separator = " s/d "
+    ),
+
+    actionButton(
+      inputId = "perbarui_hotspots",
+      label = tagList(icon("refresh", `aria-hidden` = "true"), tags$span("Perbarui AQI & hotspot")),
+      class = "dashboard-primary-action w-100"
     ),
     
     sliderInput(
@@ -443,36 +442,26 @@ ui <- page_sidebar(
       ),
       selected = "titik_panas"
     ),
-    
-    tags$hr(style = "border-top: 1px solid #E2E8F0; margin: 16px 0;"),
-    
-    # Metadata Bawah Sidebar
+
+    # Jendela Output Perintah
     tags$div(
-      class = "small text-muted",
-      tags$p(class = "mb-1", tags$strong("Status Hotspot:"), " NASA FIRMS diperbarui harian"),
-      tags$p(class = "mb-1", tags$strong("Lingkup Sensor:"), " Radius 100 km dari stasiun"),
-      tags$p(class = "mb-0", tags$strong("Atribusi:"), " Open-Meteo, NASA FIRMS")
+      style = "font-weight: 600; color: #173E3A; font-size: 0.9rem;",
+      icon("terminal", `aria-hidden` = "true"),
+      " Log Aktivitas"
+    ),
+    tags$div(
+      id = "log_aktivitas_container",
+      style = paste0(
+        "background-color: #1B2733; border-radius: 8px; padding: 10px 12px; ",
+        "max-height: 180px; overflow-y: auto; font-family: 'Consolas', 'Monaco', monospace; ",
+        "font-size: 0.78rem; line-height: 1.6;"
+      ),
+      uiOutput("log_aktivitas")
     )
   ),
   
   # Banner Peringatan Data Contoh (Muncul Otomatis Saat DATA_CONTOH == TRUE)
   banner_data_contoh(),
-  tags$div(
-    class = "dashboard-heading",
-    tags$div(
-      tags$h1("Ringkasan Lingkungan"),
-      tags$p("Pantau kualitas udara, aktivitas karhutla, dan hasil analisis dalam satu tampilan.")
-    ),
-    tags$div(
-      class = "dashboard-heading-actions",
-      tags$span(class = "data-window-badge", icon("calendar", `aria-hidden` = "true"), textOutput("status_rentang", inline = TRUE)),
-      actionButton(
-        inputId = "perbarui_hotspots",
-        label = tagList(icon("refresh", `aria-hidden` = "true"), tags$span("Perbarui AQI & hotspot")),
-        class = "dashboard-primary-action"
-      )
-    )
-  ),
   ticker_berita_ui,
   
   # Area B: Baris Kartu Indikator Utama (KPI)
@@ -515,7 +504,7 @@ ui <- page_sidebar(
       title = "Hari Tidak Sehat (AQI > 100)",
       value = uiOutput("kpi_hari_tidak_sehat"),
       showcase = icon("exclamation-triangle", class = "kpi-showcase", `aria-hidden` = "true"),
-      theme = "danger",
+      theme = "light",
       p(class = "small mb-0", textOutput("kpi_persen_tidak_sehat"))
     )
   ),
@@ -646,16 +635,62 @@ ui <- page_sidebar(
       title = "5. Perbandingan",
       card(
         card_header("Parameter Pengujian Perbandingan Periode"),
-        dateRangeInput(
-          inputId = "periode_api",
-          label = "Tentukan Rentang Periode Karhutla (di dalam Rentang Tanggal Pengamatan):",
-          start = "2026-08-10",
-          end = "2026-08-31",
-          min = "2026-07-15",
-          max = Sys.Date(),
-          format = "yyyy-mm-dd",
-          language = "id",
-          separator = " s/d "
+        # Penjelasan cara kerja perbandingan periode
+        tags$div(
+          class = "alert alert-info py-2 px-3 mb-3",
+          style = "font-size: 0.88rem; border-left: 4px solid #173E3A; background-color: #F0FDF4;",
+          tags$div(
+            class = "d-flex align-items-start gap-2",
+            icon("info-circle", `aria-hidden` = "true", style = "color: #173E3A; margin-top: 2px;"),
+            tags$div(
+              tags$strong("Cara Kerja: "),
+              "Tentukan sub-rentang tanggal yang dianggap sebagai ",
+              tags$strong("\"Periode Karhutla\""),
+              ". Hari-hari di luar sub-rentang ini (tetapi masih dalam Rentang Tanggal Pengamatan di sidebar) otomatis dianggap sebagai ",
+              tags$strong("\"Periode Normal\""),
+              ". Uji statistik membandingkan kualitas udara kedua periode."
+            )
+          )
+        ),
+
+        # Baris utama: date range + ringkasan
+        layout_columns(
+          col_widths = c(7, 5),
+          fill = FALSE,
+
+          tags$div(
+            dateRangeInput(
+              inputId = "periode_api",
+              label = tags$span(
+                style = "font-weight: 600; color: #173E3A;",
+                icon("fire", `aria-hidden` = "true", style = "color: #D97706;"),
+                " Rentang Periode Karhutla:"
+              ),
+              start = "2026-08-10",
+              end = "2026-08-31",
+              min = "2026-07-15",
+              max = Sys.Date(),
+              format = "yyyy-mm-dd",
+              language = "id",
+              separator = " s/d "
+            ),
+            tags$p(
+              class = "text-muted small mt-1 mb-0",
+              icon("calendar-check", `aria-hidden` = "true", style = "color: #64748B;"),
+              " Harus berada di dalam Rentang Tanggal Pengamatan yang ditentukan di sidebar."
+            )
+          ),
+
+          # Ringkasan jumlah hari per periode
+          tags$div(
+            uiOutput("ringkas_periode_visual")
+          )
+        ),
+
+        # Timeline visualisasi periode
+        tags$div(
+          class = "mt-2",
+          uiOutput("timeline_periode")
         )
       ),
       
@@ -755,8 +790,7 @@ ui <- page_sidebar(
       title = "The People Behind Project",
       tags$div(
         class = "team-members-intro",
-        tags$span(class = "team-members-eyebrow", "OUR TEAM"),
-        tags$h2("Orang-Orang di Balik Proyek"),
+        tags$h2("Kelompok: Banjir wae atuh ieu teh"),
         tags$p("Kenali tim yang berkontribusi dalam pengembangan dashboard ini."),
         tags$div(class = "team-heading-divider", `aria-hidden` = "true")
       ),
@@ -768,54 +802,45 @@ ui <- page_sidebar(
           class = "team-member-card",
           tags$img(
             class = "team-member-image",
-            src = "people/foto-hilmi.jpg",
+            src = "https://ik.imagekit.io/nanandr/karhutla-probstat/foto-hilmi.jpg",
             alt = "Ilustrasi profil Hilmi Mithwa Ramadhan"
           ),
           tags$div(
             class = "team-member-content",
             tags$h3("Hilmi Mithwa Ramadhan"),
-            tags$p("Berkontribusi dalam pengembangan dashboard kualitas udara dan karhutla Kalimantan.")
           ),
           tags$div(
-            class = "team-member-meta",
-            icon("leaf", `aria-hidden` = "true"),
-            tags$span("Tim Proyek")
+            class = "team-member-meta"
           )
         ),
         tags$article(
           class = "team-member-card",
           tags$img(
             class = "team-member-image",
-            src = "people/foto-nanda.webp",
+            src = "https://ik.imagekit.io/nanandr/karhutla-probstat/foto-nanda.webp",
             alt = "Ilustrasi profil Nandana Rafi Ardika"
           ),
           tags$div(
             class = "team-member-content",
             tags$h3("Nandana Rafi Ardika"),
-            tags$p("Berkontribusi dalam pengembangan dashboard kualitas udara dan karhutla Kalimantan.")
           ),
           tags$div(
-            class = "team-member-meta",
-            icon("leaf", `aria-hidden` = "true"),
-            tags$span("Tim Proyek")
+            class = "team-member-meta"
           )
         ),
         tags$article(
           class = "team-member-card",
           tags$img(
             class = "team-member-image",
-            src = "people/foto-ricimuncak.jpg",
+            src = "https://ik.imagekit.io/nanandr/karhutla-probstat/foto-ricimuncak.jpg",
             alt = "Ilustrasi profil Ikhsanul Richi Fauzi"
           ),
           tags$div(
             class = "team-member-content",
             tags$h3("Ikhsanul Richi Fauzi"),
-            tags$p("Berkontribusi dalam pengembangan dashboard kualitas udara dan karhutla Kalimantan.")
           ),
           tags$div(
-            class = "team-member-meta",
-            icon("leaf", `aria-hidden` = "true"),
-            tags$span("Tim Proyek")
+            class = "team-member-meta"
           )
         )
       )
@@ -951,6 +976,40 @@ server <- function(input, output, session) {
     }
   )
 
+  # --- LOG AKTIVITAS (Jendela Output Perintah di Sidebar) ---
+  log_entries <- reactiveVal(list())
+
+  tambah_log <- function(pesan, sukses = TRUE) {
+    entri_baru <- list(
+      waktu = format(Sys.time(), "%H:%M:%S"),
+      pesan = pesan,
+      sukses = sukses
+    )
+    log_entries(c(log_entries(), list(entri_baru)))
+  }
+
+  output$log_aktivitas <- renderUI({
+    entri <- log_entries()
+    if (length(entri) == 0L) {
+      return(tags$div(
+        style = "color: #94A3B8; font-style: italic;",
+        "Belum ada aktivitas. Klik tombol \"Perbarui AQI & hotspot\" untuk memulai."
+      ))
+    }
+
+    baris <- lapply(entri, function(e) {
+      warna <- if (isTRUE(e$sukses)) "#4ADE80" else "#F87171"
+      ikon <- if (isTRUE(e$sukses)) "\u2714" else "\u2718"
+      tags$div(
+        style = sprintf("color: %s; margin-bottom: 2px;", warna),
+        tags$span(style = "color: #64748B;", paste0("[", e$waktu, "] ")),
+        tags$span(paste0(ikon, " ", e$pesan))
+      )
+    })
+
+    tagList(baris)
+  })
+
   waktu_permintaan_refresh <- reactiveVal(NULL)
   waktu_permintaan_refresh_aqi <- reactiveVal(NULL)
 
@@ -959,6 +1018,7 @@ server <- function(input, output, session) {
     tryCatch(
       {
         jalankan_refresh_hotspots_latar()
+        tambah_log("Memulai pembaruan hotspot NASA FIRMS...", sukses = TRUE)
         showNotification(
           tags$div(
             class = "refresh-process-notification",
@@ -976,8 +1036,10 @@ server <- function(input, output, session) {
       error = function(e) {
         waktu_permintaan_refresh(NULL)
         removeNotification("hotspot-refresh")
+        pesan_err <- paste("Pembaruan NASA FIRMS gagal dimulai:", conditionMessage(e))
+        tambah_log(pesan_err, sukses = FALSE)
         showNotification(
-          paste("Pembaruan NASA FIRMS gagal dimulai:", conditionMessage(e)),
+          pesan_err,
           type = "error",
           duration = NULL
         )
@@ -994,6 +1056,14 @@ server <- function(input, output, session) {
           tanggal_mulai = input$tgl[1],
           tanggal_selesai = input$tgl[2]
         )
+        tambah_log(
+          sprintf(
+            "Memulai pembaruan AQI Open-Meteo (%s s/d %s)...",
+            format(input$tgl[1], "%d/%m/%Y"),
+            format(input$tgl[2], "%d/%m/%Y")
+          ),
+          sukses = TRUE
+        )
         showNotification(
           "Memperbarui AQI dari Open-Meteo untuk seluruh kota pada rentang tanggal terpilih.",
           id = "aqi-refresh",
@@ -1005,8 +1075,10 @@ server <- function(input, output, session) {
       error = function(e) {
         waktu_permintaan_refresh_aqi(NULL)
         removeNotification("aqi-refresh")
+        pesan_err <- paste("Pembaruan AQI gagal dimulai:", conditionMessage(e))
+        tambah_log(pesan_err, sukses = FALSE)
         showNotification(
-          paste("Pembaruan AQI gagal dimulai:", conditionMessage(e)),
+          pesan_err,
           type = "error",
           duration = NULL
         )
@@ -1042,26 +1114,32 @@ server <- function(input, output, session) {
     waktu_permintaan_refresh_aqi(NULL)
     removeNotification("aqi-refresh")
     if (isTRUE(status$berhasil)) {
+      pesan_ok <- sprintf(
+        "AQI Open-Meteo berhasil diperbarui untuk %s sampai %s.",
+        format(status$tanggal_mulai, "%d-%m-%Y"),
+        format(status$tanggal_selesai, "%d-%m-%Y")
+      )
+      tambah_log(pesan_ok, sukses = TRUE)
       showNotification(
-        sprintf(
-          "AQI Open-Meteo berhasil diperbarui untuk %s sampai %s.",
-          format(status$tanggal_mulai, "%d-%m-%Y"),
-          format(status$tanggal_selesai, "%d-%m-%Y")
-        ),
+        pesan_ok,
         type = "message"
       )
     } else if (identical(status$hasil_proses, "pembaruan sedang berjalan")) {
+      pesan_info <- "Pembaruan AQI lain sedang berjalan; data akan dimuat setelah proses selesai."
+      tambah_log(pesan_info, sukses = TRUE)
       showNotification(
-        "Pembaruan AQI lain sedang berjalan; data akan dimuat setelah proses selesai.",
+        pesan_info,
         type = "message"
       )
     } else {
+      pesan_err <- paste(
+        "Pembaruan AQI gagal:",
+        status$pesan,
+        "Snapshot sebelumnya tetap digunakan."
+      )
+      tambah_log(pesan_err, sukses = FALSE)
       showNotification(
-        paste(
-          "Pembaruan AQI gagal:",
-          status$pesan,
-          "Snapshot sebelumnya tetap digunakan."
-        ),
+        pesan_err,
         type = "error",
         duration = NULL
       )
@@ -1083,18 +1161,24 @@ server <- function(input, output, session) {
     waktu_permintaan_refresh(NULL)
     removeNotification("hotspot-refresh")
     if (identical(status$hasil_proses, "sudah diperbarui hari ini")) {
+      pesan_info <- "NASA FIRMS sudah diperbarui hari ini. Snapshot terbaru tetap digunakan."
+      tambah_log(pesan_info, sukses = TRUE)
       showNotification(
-        "NASA FIRMS sudah diperbarui hari ini. Snapshot terbaru tetap digunakan.",
+        pesan_info,
         type = "message"
       )
     } else if (identical(status$hasil_proses, "pembaruan sedang berjalan")) {
+      pesan_info <- "Pembaruan NASA FIRMS lain sedang berjalan. Snapshot akan diperbarui oleh proses tersebut."
+      tambah_log(pesan_info, sukses = TRUE)
       showNotification(
-        "Pembaruan NASA FIRMS lain sedang berjalan. Snapshot akan diperbarui oleh proses tersebut.",
+        pesan_info,
         type = "message"
       )
     } else if (isTRUE(status$berhasil)) {
+      pesan_ok <- "NASA FIRMS berhasil diperbarui. Snapshot terbaru sekarang digunakan."
+      tambah_log(pesan_ok, sukses = TRUE)
       showNotification(
-        "NASA FIRMS berhasil diperbarui. Snapshot terbaru sekarang digunakan.",
+        pesan_ok,
         type = "message"
       )
     } else {
@@ -1108,11 +1192,13 @@ server <- function(input, output, session) {
       } else {
         "Snapshot sebelumnya tetap digunakan."
       }
+      pesan_err <- paste0(
+        "NASA FIRMS gagal diperbarui", pesan,
+        ". ", penggunaan_snapshot
+      )
+      tambah_log(pesan_err, sukses = FALSE)
       showNotification(
-        paste0(
-          "NASA FIRMS gagal diperbarui", pesan,
-          ". ", penggunaan_snapshot
-        ),
+        pesan_err,
         type = "error",
         duration = NULL
       )
@@ -2056,6 +2142,124 @@ server <- function(input, output, session) {
   })
   
   # --- TAB 5: PERBANDINGAN ---
+
+  # Ringkasan visual jumlah hari per periode
+  output$ringkas_periode_visual <- renderUI({
+    req(input$tgl, input$periode_api)
+    tgl_obs_mulai <- input$tgl[1]
+    tgl_obs_selesai <- input$tgl[2]
+    tgl_karh_mulai <- input$periode_api[1]
+    tgl_karh_selesai <- input$periode_api[2]
+
+    total_hari <- as.integer(tgl_obs_selesai - tgl_obs_mulai) + 1L
+    hari_karhutla <- as.integer(tgl_karh_selesai - tgl_karh_mulai) + 1L
+    hari_normal <- total_hari - hari_karhutla
+    persen_karhutla <- round((hari_karhutla / total_hari) * 100, 1)
+
+    tags$div(
+      style = "background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 14px;",
+      tags$div(
+        class = "d-flex align-items-center gap-2 mb-2",
+        icon("chart-pie", `aria-hidden` = "true", style = "color: #173E3A;"),
+        tags$strong(style = "color: #173E3A; font-size: 0.9rem;", "Pembagian Periode")
+      ),
+      tags$div(
+        class = "d-flex gap-3 mb-2",
+        tags$div(
+          style = "flex: 1;",
+          tags$div(
+            class = "d-flex align-items-center gap-1 mb-1",
+            tags$span(style = "width: 10px; height: 10px; background-color: #60A5FA; border-radius: 50%; display: inline-block;"),
+            tags$span(class = "small text-muted", "Periode Normal")
+          ),
+          tags$span(
+            style = "font-size: 1.3rem; font-weight: 700; color: #173E3A;",
+            paste0(format_id(hari_normal, 0), " hari")
+          )
+        ),
+        tags$div(
+          style = "flex: 1;",
+          tags$div(
+            class = "d-flex align-items-center gap-1 mb-1",
+            tags$span(style = "width: 10px; height: 10px; background-color: #F97316; border-radius: 50%; display: inline-block;"),
+            tags$span(class = "small text-muted", "Periode Karhutla")
+          ),
+          tags$span(
+            style = "font-size: 1.3rem; font-weight: 700; color: #D97706;",
+            paste0(format_id(hari_karhutla, 0), " hari")
+          )
+        )
+      ),
+      tags$div(
+        class = "small text-muted",
+        sprintf("Total pengamatan: %s hari | Karhutla: %s%%",
+                format_id(total_hari, 0), format_id(persen_karhutla, 1))
+      )
+    )
+  })
+
+  # Timeline visual periode
+  output$timeline_periode <- renderUI({
+    req(input$tgl, input$periode_api)
+    tgl_obs_mulai <- input$tgl[1]
+    tgl_obs_selesai <- input$tgl[2]
+    tgl_karh_mulai <- input$periode_api[1]
+    tgl_karh_selesai <- input$periode_api[2]
+
+    total_range <- as.numeric(tgl_obs_selesai - tgl_obs_mulai)
+    if (total_range <= 0) return(NULL)
+
+    # Hitung posisi relatif (persen) untuk timeline bar
+    offset_karh <- as.numeric(tgl_karh_mulai - tgl_obs_mulai) / total_range * 100
+    lebar_karh <- as.numeric(tgl_karh_selesai - tgl_karh_mulai) / total_range * 100
+
+    # Clamp
+    offset_karh <- max(0, min(100, offset_karh))
+    lebar_karh <- max(0.5, min(100 - offset_karh, lebar_karh))
+
+    tags$div(
+      style = "background: #F1F5F9; border-radius: 8px; padding: 10px 14px; border: 1px solid #E2E8F0;",
+      tags$div(
+        class = "d-flex justify-content-between align-items-center mb-1",
+        tags$span(class = "small", style = "font-weight: 600; color: #173E3A;", "Timeline Periode Pengamatan"),
+        tags$span(class = "small text-muted",
+          paste(format(tgl_obs_mulai, "%d %b %Y"), "\u2014", format(tgl_obs_selesai, "%d %b %Y"))
+        )
+      ),
+      # Timeline bar
+      tags$div(
+        style = "position: relative; width: 100%; height: 28px; background-color: #BFDBFE; border-radius: 6px; overflow: hidden;",
+        title = sprintf(
+          "Normal: %s s/d %s & %s s/d %s | Karhutla: %s s/d %s",
+          format(tgl_obs_mulai, "%d/%m"), format(tgl_karh_mulai - 1, "%d/%m"),
+          format(tgl_karh_selesai + 1, "%d/%m"), format(tgl_obs_selesai, "%d/%m"),
+          format(tgl_karh_mulai, "%d/%m"), format(tgl_karh_selesai, "%d/%m")
+        ),
+        # Periode karhutla overlay
+        tags$div(
+          style = sprintf(
+            "position: absolute; left: %s%%; width: %s%%; height: 100%%; background-color: #F97316; border-radius: 4px; display: flex; align-items: center; justify-content: center;",
+            offset_karh, lebar_karh
+          ),
+          tags$span(
+            style = "color: white; font-size: 0.72rem; font-weight: 600; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,0.3);",
+            if (lebar_karh > 15) "Karhutla" else ""
+          )
+        )
+      ),
+      # Labels under timeline
+      tags$div(
+        class = "d-flex justify-content-between mt-1",
+        tags$span(class = "small text-muted", format(tgl_obs_mulai, "%d %b")),
+        tags$span(
+          class = "small",
+          style = "color: #D97706; font-weight: 600;",
+          sprintf("%s \u2014 %s", format(tgl_karh_mulai, "%d %b"), format(tgl_karh_selesai, "%d %b"))
+        ),
+        tags$span(class = "small text-muted", format(tgl_obs_selesai, "%d %b"))
+      )
+    )
+  })
   
   output$ringkas_uji <- renderTable({
     tabel_ringkas <- analisis_dinamis()$uji_dua_periode$ringkas
