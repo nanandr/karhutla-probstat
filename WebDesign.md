@@ -103,7 +103,7 @@ ambil_analisis <- function() {
 | `n_stasiun` | integer | Jumlah stasiun |
 | `sumber` | teks | `open-meteo` atau `contoh` |
 | `hujan_mm`, `suhu_c`, `angin_maks` | angka | Cuaca harian |
-| `titik_panas` | integer | Jumlah piksel panas dalam radius 100 km dari pusat kota |
+| `titik_panas` | integer | Jumlah piksel panas dalam radius 25 km dari pusat Bandung atau 100 km dari pusat Palangkaraya/Pontianak |
 | `frp_total` | angka | Total FRP (MW) dalam radius yang sama |
 | `batas_ekstrem`, `outlier` | angka, logika | Penanda nilai ekstrem (tidak dibuang) |
 
@@ -336,7 +336,7 @@ Footer statis di semua tab:
 Tambahan wajib:
 
 - Banner "DATA CONTOH" selama `DATA_CONTOH <- TRUE`.
-- Catatan di tab Peta: angka total menghitung seluruh piksel/deteksi dalam radius 100 km; rentang pendek menampilkan posisi deteksi, sedangkan data banyak diringkas per petak kepadatan sekitar 4 km. Satu piksel bukan satu kebakaran.
+- Catatan di tab Peta: angka total menghitung seluruh piksel/deteksi dalam radius 25 km untuk Bandung dan 100 km untuk Palangkaraya/Pontianak; rentang pendek menampilkan posisi deteksi, sedangkan data banyak diringkas per petak kepadatan sekitar 4 km. Satu piksel bukan satu kebakaran.
 - Tidak ada tombol unduh data mentah kualitas udara.
 
 ## 10. Cara Menjalankan (Server Lokal)

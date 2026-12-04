@@ -587,7 +587,7 @@ ui <- page_sidebar(
         tags$div(
           class = "mt-3",
           kartu_interpretasi(
-            teks = "Untuk rentang pendek, peta menampilkan posisi deteksi asli dengan warna menurut confidence. Jika deteksi sangat banyak, peta merangkumnya per petak sekitar 4 km dengan kategori kepadatan. Angka total di atas tetap menghitung seluruh piksel dalam radius 100 km. Piksel panas bukan jumlah kebakaran unik dan bukan luas area terbakar. Lingkaran biru menunjukkan radius pengamatan 100 km dari pusat kota.",
+            teks = "Untuk rentang pendek, peta menampilkan posisi deteksi asli dengan warna menurut confidence. Jika deteksi sangat banyak, peta merangkumnya per petak sekitar 4 km dengan kategori kepadatan. Angka total mencakup piksel dalam radius 25 km untuk Bandung dan 100 km untuk Palangkaraya/Pontianak. Piksel panas bukan jumlah kebakaran unik dan bukan luas area terbakar. Lingkaran biru menunjukkan radius pengamatan dari pusat kota.",
             tipe = "warning",
             judul = "Peringatan Interpretasi Sensor Spasial"
           )
@@ -1205,11 +1205,12 @@ server <- function(input, output, session) {
     }
   }, ignoreInit = TRUE)
 
-  # 2. Reactive Filter Titik Panas Satelit (Rentang Tanggal & Radius 100 km Kota)
+  # 2. Reactive Filter Titik Panas Satelit (Rentang Tanggal & Radius per Kota)
   hotspots_terfilter <- reactive({
     req(input$kota, input$tgl)
     pts <- hotspots_snapshot()$data
     coord <- get_koordinat_kota(input$kota)
+    radius_km <- get_radius_hotspot_km(input$kota)
 
     pts <- pts |>
       filter(
@@ -1232,7 +1233,7 @@ server <- function(input, output, session) {
       )
     ))
 
-    pts[!is.na(jarak_km) & jarak_km <= 100, , drop = FALSE]
+    pts[!is.na(jarak_km) & jarak_km <= radius_km, , drop = FALSE]
   })
   
   # 3. Reactive Data Harian Terintegrasi (Kualitas Udara + Agregasi Titik Panas Hotspot)
@@ -1713,14 +1714,16 @@ server <- function(input, output, session) {
   
   output$n_titik <- renderText({
     pts <- hotspots_terfilter()
+    radius_km <- get_radius_hotspot_km(input$kota)
     deskripsi_peta <- if (nrow(pts) <= 2000L) {
       "Peta menampilkan posisi deteksi."
     } else {
       "Peta merangkum kepadatan per petak sekitar 4 km."
     }
     sprintf(
-      "Total %s piksel panas dalam radius 100 km dari %s. %s",
+      "Total %s piksel panas dalam radius %s km dari %s. %s",
       format_id(nrow(pts), 0),
+      format_id(radius_km, 0),
       input$kota,
       deskripsi_peta
     )
@@ -1729,6 +1732,7 @@ server <- function(input, output, session) {
   output$peta <- renderLeaflet({
     pts_sub <- hotspots_terfilter()
     coord <- get_koordinat_kota(input$kota)
+    radius_km <- get_radius_hotspot_km(input$kota)
     
     req(input$tgl)
     
@@ -1748,12 +1752,12 @@ server <- function(input, output, session) {
       addCircles(
         lng = coord$lon,
         lat = coord$lat,
-        radius = 100000,
+        radius = radius_km * 1000,
         color = warna_diagram$primer,
         weight = 1.5,
         fillColor = warna_diagram$primer,
         fillOpacity = 0.05,
-        popup = "Radius Pengamatan Analisis 100 km"
+        popup = sprintf("Radius Pengamatan Analisis %s km", radius_km)
       )
     
     if (nrow(pts_sub) > 0 && nrow(pts_sub) <= 2000L) {
@@ -2634,7 +2638,7 @@ server <- function(input, output, session) {
         tags$ul(
           tags$li(
             tags$strong("Radius Pengamatan Spasial: "),
-            "Titik panas diagregasikan dalam batas lingkaran radius 100 km dari titik koordinat masing-masing stasiun pemantau kota."
+            "Titik panas diagregasikan dalam radius 25 km untuk Bandung dan 100 km untuk Palangkaraya/Pontianak dari titik koordinat pusat kota."
           ),
           tags$li(
             tags$strong("Lag Waktu: "),
