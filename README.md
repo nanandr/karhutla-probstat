@@ -78,15 +78,14 @@ Saat pertama kali dijalankan, aplikasi akan memuat seluruh skrip di folder `R/`,
 
 ### 3.1 Sidebar Filter
 
-![Sidebar](https://ik.imagekit.io/nanandr/karhutla-probstat/guidebook/sidebar.png)
+<img src="https://ik.imagekit.io/nanandr/karhutla-probstat/guidebook/sidebar.png" height="700">
 
-### 3.2 Kartu Indikator Utama (KPI)
+### 3.2 Kartu Indikator Utama
 
-![KPI Grid](https://ik.imagekit.io/nanandr/karhutla-probstat/guidebook/grid.png)
-
+<img src="https://ik.imagekit.io/nanandr/karhutla-probstat/guidebook/grid.png" height="300">
 ### Langkah 1 — Atur Filter Global (Sidebar Kiri: `Filter & Parameter`)
 
-Seluruh grafik, peta, kartu indikator (KPI), dan uji statistik akan diperbarui mengikuti pengaturan di sidebar:
+Seluruh grafik, peta, kartu indikator, dan uji statistik akan diperbarui mengikuti pengaturan di sidebar:
 
 1. **Pilih Kota (`kota`)**: Pilih **Palangkaraya** (bawaan), **Pontianak**, atau **Bandung**.
 2. **Rentang Tanggal Pengamatan (`tgl`)**: Tentukan jendela tanggal pengamatan (bawaan `2026-07-15` s/d `2026-08-31`, maksimal hingga tanggal hari ini).
