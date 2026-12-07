@@ -791,7 +791,7 @@ ui <- page_sidebar(
       tags$div(
         class = "team-members-intro",
         tags$h2("Kelompok: Banjir wae atuh ieu teh"),
-        tags$p("Kenali tim yang berkontribusi dalam pengembangan dashboard ini."),
+        tags$p("Dosen Pengampu: Muh. Asriadi AM, S.Pd., M.Pd."),
         tags$div(class = "team-heading-divider", `aria-hidden` = "true")
       ),
       layout_columns(
