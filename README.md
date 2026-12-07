@@ -44,6 +44,28 @@ install.packages(c(
 ))
 ```
 
+### Menghapus Data AQI & Hotspot (`clear_data`)
+
+Untuk menghapus semua data AQI PM2,5 dan titik panas hotspot yang tersimpan di folder `data/`, gunakan perintah command line berikut:
+
+```bash
+Rscript scripts/clear_data.R
+```
+
+Atau dari dalam lingkungan R:
+
+```r
+source("R/clear_data.R")
+clear_data()
+```
+
+Perintah ini akan menghapus:
+- `data/kualitas_udara.rds` (data AQI)
+- `data/hotspots.rds` (data titik panas)
+- Semua file `data/hotspots-download-*.rds`
+
+---
+
 ### Menjalankan Aplikasi
 
 ```r
@@ -53,6 +75,14 @@ shiny::runApp("app.R")
 Saat pertama kali dijalankan, aplikasi akan memuat seluruh skrip di folder `R/`, menjalankan pembaruan titik panas di latar belakang (`jalankan_refresh_hotspots_latar()`), dan menampilkan animasi pembuka (klik **Lewati intro** untuk langsung masuk). Ticker **BERITA TERKINI** di bagian atas menampilkan berita terbaru terkait karhutla Kalimantan.
 
 ## 3. Alur Penggunaan Fitur
+
+### 3.1 Sidebar Filter
+
+![Sidebar](https://ik.imagekit.io/nanandr/karhutla-probstat/guidebook/sidebar.png)
+
+### 3.2 Kartu Indikator Utama (KPI)
+
+![KPI Grid](https://ik.imagekit.io/nanandr/karhutla-probstat/guidebook/grid.png)
 
 ### Langkah 1 — Atur Filter Global (Sidebar Kiri: `Filter & Parameter`)
 
@@ -78,38 +108,50 @@ Empat kartu ringkasan berada tepat di atas panel tab utama:
 
 ## 4. Memahami Isi Setiap Tab
 
-### Tab 1: `1. Ringkasan` (Statistik Deskriptif & Uji Normalitas)
+### Tab 1: `Ringkasan` (Statistik Deskriptif & Uji Normalitas)
+
+![Ringkasan](https://ik.imagekit.io/nanandr/karhutla-probstat/guidebook/ringkasan.png)
 
 * **Statistik Deskriptif Parameter**: Tabel ringkasan (`n`, jumlah data hilang, Rata-rata, Median, SD, Min, Q1, Q3, Maks, dan Skewness) untuk AQI PM2,5, jumlah piksel panas, total FRP, curah hujan, suhu udara, dan kecepatan angin maks.
 * **Proporsi Hari per Kategori Kualitas Udara**: Grafik batang interaktif yang menampilkan persentase hari pada enam kategori US EPA (*Baik*, *Sedang*, *Tidak Sehat (Sensitif)*, *Tidak Sehat*, *Sangat Tidak Sehat*, *Berbahaya*).
 * **Uji Normalitas Shapiro-Wilk**: Menguji apakah AQI PM2,5, jumlah piksel panas, dan total FRP berdistribusi normal. Jika `p < 0,05` (tidak normal), analisis inferensial selanjutnya menggunakan uji non-parametrik (Spearman, Mann-Whitney U, Kruskal-Wallis).
 
-### Tab 2: `2. Tren` (Dinamika Deret Waktu)
+### Tab 2: `Tren` (Dinamika Deret Waktu)
+
+![Tren](https://ik.imagekit.io/nanandr/karhutla-probstat/guidebook/tren.png)
 
 * **Grafik Dua Sumbu**: Menyandingkan AQI PM2,5 harian (garis hijau tua solid) dan rata-rata bergerak `k`-hari (garis mint putus-putus) pada sumbu kiri dengan batang aktivitas kebakaran harian (`Jumlah titik panas` atau `Total FRP`) pada sumbu kanan.
 * **Garis Ambang Batas**: Garis putus-putus oranye menandai **AQI 100** (*Ambang Sensitif*) dan garis merah menandai **AQI 150** (*Ambang Tidak Sehat*), memudahkan pengamatan lonjakan AQI beberapa hari setelah puncak titik panas.
 
-### Tab 3: `3. Peta Titik Panas` (Sebaran Spasial)
+### Tab 3: `Peta Titik Panas` (Sebaran Spasial)
+
+![Peta](https://ik.imagekit.io/nanandr/karhutla-probstat/guidebook/peta.png)
 
 * **Peta Leaflet Interaktif**: Terpusat pada koordinat kota terpilih dengan lingkaran biru penanda radius pengamatan (**100 km** untuk Palangkaraya/Pontianak, **25 km** untuk Bandung).
 * **Mode Tampilan Adaptif**:
   * **≤ 2.000 deteksi**: Menampilkan titik deteksi individual berwarna sesuai tingkat *confidence* NASA FIRMS (**Rendah**, **Nominal**, **Tinggi**) dengan *popup* tanggal, FRP (MW), dan *confidence*.
   * **> 2.000 deteksi**: Merangkum deteksi ke dalam petak grid ~4 km (`0,04°`) berwarna sesuai kepadatan (**Rendah** ≤10, **Sedang** 11–50, **Tinggi** 51–200, **Sangat tinggi** >200).
 
-### Tab 4: `4. Hubungan` (Korelasi Lag & Kontrol Cuaca)
+### Tab 4: `Hubungan` (Korelasi Lag & Kontrol Cuaca)
+
+![Hubungan](https://ik.imagekit.io/nanandr/karhutla-probstat/guidebook/hubungan.png)
 
 * **Korelasi Rank Spearman per Lag Waktu (0–7 Hari)**: Menampilkan koefisien Spearman `rho` beserta interval kepercayaan 95% untuk lag 0–7 hari. Batang berpola garis menunjukkan lag yang tidak signifikan, sedangkan lag aktif disorot hijau tua. **Tips:** Klik langsung batang pada grafik untuk mengubah slider `Lag Titik Panas` di sidebar.
 * **Diagram Pencar (Scatter Plot)**: Memetakan intensitas kebakaran pada lag terpilih terhadap AQI PM2,5, dibedakan antara **Hari Kering (≤1 mm)** dan **Hari Hujan (>1 mm)** dengan kurva tren LOESS untuk melihat efek pencucian polutan oleh hujan.
 * **Ringkasan Korelasi Bivariat vs. Parsial**: Membandingkan `rho` Spearman bivariat dengan `rho` parsial (setelah mengontrol curah hujan dan kecepatan angin) guna menguji kekokohan hubungan terhadap faktor cuaca.
 
-### Tab 5: `5. Perbandingan` (Perbandingan Periode & Antar Kota)
+### Tab 5: `Perbandingan` (Perbandingan Periode & Antar Kota)
+
+![Perbandingan](https://ik.imagekit.io/nanandr/karhutla-probstat/guidebook/perbandingan.png)
 
 * **Parameter Pengujian Perbandingan Periode**: Tentukan sub-rentang tanggal (**Rentang Periode Karhutla**) di dalam rentang pengamatan sidebar. Hari di luar sub-rentang tersebut otomatis dikelompokkan sebagai **Periode Normal** dan ditampilkan pada bilah *timeline* visual.
 * **Uji Mann-Whitney U**: Membandingkan peringkat AQI PM2,5 antara Periode Normal dan Periode Karhutla (median, IQR, normalitas Shapiro-Wilk per periode, nilai `W`, `p`, dan ukuran efek `r`).
 * **Uji Chi-Square**: Menguji pergeseran proporsi kategori kualitas udara antara kedua periode.
 * **Uji Kruskal-Wallis & Uji Lanjut Dunn Antar Kota**: Membandingkan AQI PM2,5 antar seluruh kota aktif (`H`, `df`, `p`, ukuran efek `ε²`) disertai tabel interaktif `DT` untuk perbandingan berpasangan Dunn (*adjusted Holm*).
 
-### Tab 6: `6. Regresi` (Regresi Hierarkis & Diagnostik Ekonometrika)
+### Tab 6: `Regresi` (Regresi Hierarkis & Diagnostik Ekonometrika)
+
+![Regresi](https://ik.imagekit.io/nanandr/karhutla-probstat/guidebook/regresi.png)
 
 * **Evaluasi Ukuran Sampel**: Memeriksa kecukupan jumlah observasi `n` terhadap syarat minimum Green (1991: `50 + 8k`, dengan `k` jumlah prediktor).
 * **Regresi Hierarkis**: Membandingkan **Blok 1** (kovariat cuaca saja: curah hujan, suhu, angin maks) dengan **Blok 2** (cuaca + ukuran kebakaran pada lag terpilih) melalui nilai `ΔR²` dan uji `F`.
@@ -117,7 +159,7 @@ Empat kartu ringkasan berada tepat di atas panel tab utama:
 * **Uji Asumsi Klasik & VIF**: Menguji normalitas residual (Shapiro-Wilk), autokorelasi serial (Durbin-Watson; nilai di luar `1,5–2,5` menandakan perlunya galat baku HAC), homoskedastisitas (Breusch-Pagan), dan multikolinearitas (`VIF < 3` dan Tolerance).
 * **Plot Diagnostik & ACF**: Menampilkan 4 plot diagnostik residual (*Residual vs fitted*, *Normal Q-Q*, *Scale-location*, *Residual vs leverage*) serta plot **ACF** residual hingga lag 14 hari.
 
-### Tab 7: `7. Metodologi` & `The People Behind Project`
+### Tab 7: `Metodologi` & `The People Behind Project`
 
 * **7. Metodologi**: Dokumentasi lengkap mengenai sumber data, radius spasial, penyelarasan lag, metode statistik/ekonometrika, dan batasan interpretasi.
 * **The People Behind Project**: Kredit tim pengembang **Kelompok: Banjir wae atuh ieu teh** (*Hilmi Mithwa Ramadhan*, *Nandana Rafi Ardika*, *Ikhsanul Richi Fauzi*).
